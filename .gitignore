@@ -24,6 +24,11 @@ env/
 htmlcov/
 .pytest_cache/
 .mypy_cache/
+backups/
+
+# Environment variables & secrets
+.env
+*.env
 
 # OS specific files
 .DS_Store
