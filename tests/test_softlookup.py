@@ -18,9 +18,10 @@ from src.runtime_client import soft_lookup, is_soft_lookup_supported, get_stats,
 class TestSoftLookup(unittest.TestCase):
 
     def setUp(self):
-        if hasattr(sys, "set_soft_lookup"):
-            sys.set_soft_lookup(False)
-            sys.reset_soft_lookup_stats()
+        if not hasattr(sys, "set_soft_lookup"):
+            self.skipTest("Requires SoftLookup-PVM interpreter (softlookup-python).")
+        sys.set_soft_lookup(False)
+        sys.reset_soft_lookup_stats()
 
     def tearDown(self):
         if hasattr(sys, "set_soft_lookup"):
