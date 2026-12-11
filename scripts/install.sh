@@ -35,14 +35,18 @@ echo "Extracting archive to /opt..."
 sudo tar -xzf "${TARBALL}" -C /opt
 
 # Ensure standard binary symlinks inside /opt/softlookup-pvm/bin
-if [ -f /opt/softlookup-pvm/bin/python3.16 ]; then
-    sudo ln -sf /opt/softlookup-pvm/bin/python3.16 /opt/softlookup-pvm/bin/python3
-    sudo ln -sf /opt/softlookup-pvm/bin/python3.16 /opt/softlookup-pvm/bin/python
+PYTHON_BIN="$(find /opt/softlookup-pvm/bin -maxdepth 1 -name 'python3.*' -executable ! -name '*-config' | sort -V | tail -n 1)"
+if [ -z "${PYTHON_BIN}" ]; then
+    PYTHON_BIN="/opt/softlookup-pvm/bin/python3"
+fi
+if [ -e "${PYTHON_BIN}" ]; then
+    sudo ln -sf "${PYTHON_BIN}" /opt/softlookup-pvm/bin/python3
+    sudo ln -sf "${PYTHON_BIN}" /opt/softlookup-pvm/bin/python
 fi
 
 echo "Configuring global binary symlink..."
 sudo mkdir -p /usr/local/bin
-sudo ln -sf /opt/softlookup-pvm/bin/python3.16 /usr/local/bin/softlookup-python
+sudo ln -sf "${PYTHON_BIN}" /usr/local/bin/softlookup-python
 
 echo "Verifying installation..."
 /usr/local/bin/softlookup-python -c "import sys; print('SoftLookup-PVM successfully verified at:', sys.executable); print('Version:', sys.version)"

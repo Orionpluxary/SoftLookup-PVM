@@ -149,9 +149,13 @@ _Py_SoftLookup_ResetStats(void)
     with open(mk_path, "r", encoding="utf-8") as f:
         mk = f.read()
     if "Python/softlookup.o" not in mk:
+        target_mk = "\t\tPython/mysnprintf.o \\"
+        if target_mk not in mk:
+            raise RuntimeError(f"Expected anchor {target_mk!r} not found in {mk_path}")
         mk = mk.replace(
-            "\t\tPython/mysnprintf.o \\",
-            "\t\tPython/mysnprintf.o \\\n\t\tPython/softlookup.o \\"
+            target_mk,
+            "\t\tPython/mysnprintf.o \\\n\t\tPython/softlookup.o \\",
+            1,
         )
         with open(mk_path, "w", encoding="utf-8") as f:
             f.write(mk)
@@ -183,13 +187,17 @@ _Py_SoftLookup_ResetStats(void)
     with open(lc_path, "r", encoding="utf-8") as f:
         lc = f.read()
     if "pycore_softlookup.h" not in lc:
+        if '#include "pycore_audit.h"' not in lc or '    _Py_InitVersion();' not in lc:
+            raise RuntimeError(f"Expected pylifecycle anchors not found in {lc_path}")
         lc = lc.replace(
             '#include "pycore_audit.h"',
-            '#include "pycore_softlookup.h"\n#include "pycore_audit.h"'
+            '#include "pycore_softlookup.h"\n#include "pycore_audit.h"',
+            1,
         )
         lc = lc.replace(
             '    _Py_InitVersion();',
-            '    _Py_InitVersion();\n    _Py_SoftLookup_Init();'
+            '    _Py_InitVersion();\n    _Py_SoftLookup_Init();',
+            1,
         )
         with open(lc_path, "w", encoding="utf-8") as f:
             f.write(lc)
@@ -202,9 +210,12 @@ _Py_SoftLookup_ResetStats(void)
     with open(sm_path, "r", encoding="utf-8") as f:
         sm = f.read()
     if "pycore_softlookup.h" not in sm:
+        if '#include "pycore_audit.h"' not in sm or "static PyMethodDef sys_methods[] = {" not in sm:
+            raise RuntimeError(f"Expected sysmodule anchors not found in {sm_path}")
         sm = sm.replace(
             '#include "pycore_audit.h"',
-            '#include "pycore_softlookup.h"\n#include "pycore_audit.h"'
+            '#include "pycore_softlookup.h"\n#include "pycore_audit.h"',
+            1,
         )
         sys_funcs = """
 PyDoc_STRVAR(sys_set_soft_lookup_doc,
@@ -376,9 +387,16 @@ sys_reset_soft_lookup_stats(PyObject *module, PyObject *Py_UNUSED(ignored))
     with open(ob_path, "r", encoding="utf-8") as f:
         obc = f.read()
     if "pycore_softlookup.h" not in obc:
+        for req_anchor in (
+            '#include "pycore_brc.h"',
+            "    _PyObject_SetAttributeErrorContext(v, name);",
+        ):
+            if req_anchor not in obc:
+                raise RuntimeError(f"Expected anchor {req_anchor!r} not found in {ob_path}")
         obc = obc.replace(
             '#include "pycore_brc.h"',
-            '#include "pycore_softlookup.h"\n#include "pycore_brc.h"'
+            '#include "pycore_softlookup.h"\n#include "pycore_brc.h"',
+            1,
         )
         # in PyObject_GetAttr
         old_getattr = """    if (result == NULL) {
