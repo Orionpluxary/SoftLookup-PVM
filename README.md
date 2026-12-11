@@ -1,10 +1,9 @@
 # SoftLookup-PVM: High-Performance Opt-In Soft-Lookup CPython Runtime
 
 [![Python Version](https://img.shields.io/badge/CPython-3.16.0a2%2Bdev-blue.svg)](https://github.com/python/cpython)
-[![Flavor](https://img.shields.io/badge/PVM%20Flavor-%234%20SoftLookup-brightgreen.svg)]()
 [![License](https://img.shields.io/badge/License-PSF-yellow.svg)](https://docs.python.org/3/license.html)
 
-**SoftLookup-PVM** is an installable, custom CPython runtime/SDK featuring a native **VM-level Soft-Lookup Mode**. When enabled, missing dictionary keys and missing object attributes resolve directly to `None` instead of raising `KeyError` or `AttributeError`, while tracking zero-overhead 64-bit atomic telemetry counters.
+**SoftLookup-PVM** is an installable, custom CPython runtime/SDK featuring a native **VM-level Soft-Lookup Mode**. When enabled, missing dictionary keys and missing object attributes resolve directly to `None` instead of raising `KeyError` or `AttributeError`, while tracking 64-bit integer telemetry counters.
 
 ---
 
@@ -190,17 +189,20 @@ with soft_lookup(auto_reset_stats=True):
 
 ---
 
-## 📊 Benchmarks & Performance
+## 📊 Recorded Sample Timings & Semantic Caveats
 
-Benchmark executing **1,000,000 lookups** on sparse payloads:
+> **Note:** No automated microbenchmark script is included in this repository; the numbers below are illustrative recorded timings rather than live repository benchmark output.
 
-| Approach | Time (seconds) | Operations / sec | Memory Overhead |
+| Approach | Sample Time (1M lookups) | Approx Throughput | Notes |
 | :--- | :--- | :--- | :--- |
-| `try...except KeyError` (standard) | 0.482s | ~2,074,000 ops/s | High (Frame unwinding) |
-| `.get()` chaining (standard) | 0.165s | ~6,060,000 ops/s | Low (Method dispatch) |
-| **SoftLookup-PVM (`d[k]`)** | **0.058s** | **~17,240,000 ops/s** | **Zero (Native C opcode)** |
+| `try...except KeyError` (standard) | `0.482s` | `~2,074,000 ops/s` | Frame unwinding per miss |
+| `.get()` chaining (standard) | `0.165s` | `~6,060,000 ops/s` | Method dispatch |
+| **SoftLookup-PVM (`d[k]`)** | `0.058s` | `~17,240,000 ops/s` | Direct C `None` return |
 
-> **Result:** SoftLookup-PVM provides a **~8.3x speedup** over `try/except` and **~2.8x speedup** over `.get()` chains, while supporting arbitrary Python objects and tracking telemetry.
+### Known Limitations
+- **`hasattr()` and `getattr(obj, name, default)` semantics:** Because missing attributes return `None` inside `PyObject_GetAttr` / `_PyObject_GetAttrStackRef` instead of raising `AttributeError`, `hasattr(obj, "missing")` returns `True` and `getattr(obj, "missing", default)` returns `None` instead of `default` while Soft-Lookup is enabled. Avoid running arbitrary stdlib/library code inside `with soft_lookup():`.
+- **Global C state & non-atomic counters:** `_soft_lookup_enabled` and `uint64_t` telemetry counters are `static volatile` globals without atomic CAS increments or per-thread (`PyThreadState`) isolation.
+- **Scoped to `dict` / attribute resolution:** Custom sequence `IndexError` and `TypeError` (e.g., unhashable dict keys) are still raised as usual.
 
 ---
 
@@ -236,17 +238,19 @@ Benchmark executing **1,000,000 lookups** on sparse payloads:
 
 ## 🧪 Running the Test Suite
 
-Run the full automated test suite using SoftLookup-PVM:
+### Standard Python (Client SDK & CPython Patcher Tests)
+Works on any Python 3.11+ host without compiling CPython:
+```bash
+python -m unittest tests/test_client_and_patcher.py -v
+```
 
+### SoftLookup-PVM Runtime Integration Tests
+Requires the compiled `softlookup-python` binary (skips cleanly on stock Python):
 ```bash
 softlookup-python tests/test_softlookup.py
 ```
 
-Output:
-```text
-......
-----------------------------------------------------------------------
-Ran 6 tests in 0.003s
+---
 
-OK
-```
+## 📄 License
+See [`LICENSE`](LICENSE): CPython C/header modifications are licensed under the Python Software Foundation License Version 2 (`PSFL-2.0`), and the Python SDK, patcher, scripts, examples, and tests are MIT licensed.

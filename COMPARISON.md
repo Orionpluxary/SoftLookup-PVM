@@ -6,7 +6,7 @@ This document provides a side-by-side breakdown of the CPython virtual machine b
 
 ## 1. Executive Summary of Changes
 
-| Subsystem | Upstream CPython (Standard) | SoftLookup-PVM (Flavor #4) |
+| Subsystem | Upstream CPython (Standard) | SoftLookup-PVM |
 | :--- | :--- | :--- |
 | **Missing Dictionary Key** | Sets `KeyError` exception object and returns `NULL`. | If `soft_lookup` enabled: increments `soft_key_misses`, returns `Py_NewRef(Py_None)`. |
 | **Missing Generic Mapping Key** | Propagates `KeyError` from `mp_subscript` slot. | If `soft_lookup` enabled: clears `KeyError`, increments `soft_key_misses`, returns `Py_None`. |
