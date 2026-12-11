@@ -10,16 +10,14 @@ import sys
 import contextlib
 from typing import Dict, Any, Optional
 
-# Check if runtime supports native soft lookup
-HAS_NATIVE_SOFT_LOOKUP = hasattr(sys, "set_soft_lookup") and hasattr(sys, "get_soft_lookup")
-
+# Check dynamically so runtime or test hooks on `sys` are respected cleanly.
 def is_soft_lookup_supported() -> bool:
     """Return True if running on a SoftLookup-PVM custom runtime."""
-    return HAS_NATIVE_SOFT_LOOKUP
+    return hasattr(sys, "set_soft_lookup") and hasattr(sys, "get_soft_lookup")
 
 def is_enabled() -> bool:
     """Return True if Soft-Lookup mode is currently active."""
-    if HAS_NATIVE_SOFT_LOOKUP:
+    if is_soft_lookup_supported():
         return sys.get_soft_lookup()
     return False
 
@@ -36,7 +34,7 @@ def set_enabled(enabled: bool) -> None:
     -------------------------------------------------------------------------
     Directly toggles the CPython interpreter VM lookup interceptor.
     """
-    if HAS_NATIVE_SOFT_LOOKUP:
+    if is_soft_lookup_supported():
         sys.set_soft_lookup(bool(enabled))
     else:
         raise RuntimeError(
@@ -46,13 +44,13 @@ def set_enabled(enabled: bool) -> None:
 
 def get_stats() -> Dict[str, int]:
     """Retrieve soft-lookup telemetry counters (soft_key_misses, soft_attr_misses)."""
-    if HAS_NATIVE_SOFT_LOOKUP:
+    if is_soft_lookup_supported():
         return sys.get_soft_lookup_stats()
     return {"soft_key_misses": 0, "soft_attr_misses": 0}
 
 def reset_stats() -> None:
     """Reset soft-lookup telemetry counters back to zero."""
-    if HAS_NATIVE_SOFT_LOOKUP:
+    if is_soft_lookup_supported():
         sys.reset_soft_lookup_stats()
 
 @contextlib.contextmanager
@@ -66,7 +64,7 @@ def soft_lookup(auto_reset_stats: bool = False):
             val = record["missing_key"]  # Returns None, does not raise KeyError
             attr = obj.missing_attr       # Returns None, does not raise AttributeError
     """
-    if not HAS_NATIVE_SOFT_LOOKUP:
+    if not is_soft_lookup_supported():
         raise RuntimeError(
             "Native Soft-Lookup Mode requires the SoftLookup-PVM runtime.\n"
             "Please run this code using /usr/local/bin/softlookup-python."
