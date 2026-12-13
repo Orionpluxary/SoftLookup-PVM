@@ -144,8 +144,8 @@ softlookup-python --version
 ### Method B: Build from Source
 
 ```bash
-# 1. Clone CPython
-git clone --depth 1 https://github.com/python/cpython.git ~/cpython-src
+# 1. Clone CPython (pinned v3.16.0a2)
+git clone --depth 1 --branch v3.16.0a2 https://github.com/python/cpython.git ~/cpython-src
 
 # 2. Apply SoftLookup-PVM patches
 python3 scripts/apply_patch.py ~/cpython-src
